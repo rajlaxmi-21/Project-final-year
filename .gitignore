@@ -19,3 +19,11 @@ results/
 
 # Logs
 *.log
+
+# Node / React frontend
+node_modules/
+frontend-react/dist/
+frontend-react/*.tsbuildinfo
+
+# Claude Code internal
+.claude/

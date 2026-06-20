@@ -21,7 +21,7 @@ import base64
 import numpy as np
 
 
-SAVE_PATH = "/Users/rajlaxmiawatade/Desktop/results"
+SAVE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
 
 MODEL_PATH = "model/model.pkl"
 model = joblib.load(MODEL_PATH)

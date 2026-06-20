@@ -294,7 +294,7 @@ def insert_deforestation_to_postgis(deforestation_gdf, detected_at):
 
     # 4. PostgreSQL connection
     engine = create_engine(
-    "postgresql+psycopg2://rajlaxmiawatade@localhost:5432/FinalYearProject"
+        "postgresql+psycopg2://postgres:1234@localhost:5432/FinalYearProject"
     )
 
     # 5. Insert into PostGIS table

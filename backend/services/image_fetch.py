@@ -3,9 +3,9 @@ import os
 import time
 import re
 
-KEY = "/Users/rajlaxmiawatade/Downloads/s2dr3-keypair.pem"
-SAVE_PATH = "/Users/rajlaxmiawatade/Desktop/results"
-HOST = "ubuntu@18.223.15.66"
+KEY = r"C:\Users\91935\Desktop\s2dr3-keypair.pem"
+SAVE_PATH = r"C:\Users\91935\Desktop\results"
+HOST = "ubuntu@18.119.11.90"
 
 
 # -------------------------------
@@ -18,7 +18,7 @@ def wait_for_file(remote_path, timeout=300):
         check_cmd = f'test -f {remote_path} && echo "FOUND" || echo "WAIT"'
 
         result = subprocess.run(
-            ["ssh", "-i", KEY, HOST, check_cmd],
+            ["ssh", "-i", KEY, "-o", "StrictHostKeyChecking=no", HOST, check_cmd],
             capture_output=True,
             text=True
         )
@@ -41,6 +41,7 @@ def download_file(remote_path, local_path):
             subprocess.run([
                 "scp",
                 "-i", KEY,
+                "-o", "StrictHostKeyChecking=no",
                 remote_path,
                 local_path
             ], check=True)
@@ -67,7 +68,7 @@ def fetch_images(lat, lon):
     )
 
     result = subprocess.run(
-        ["ssh", "-i", KEY, HOST, remote_cmd],
+        ["ssh", "-i", KEY, "-o", "StrictHostKeyChecking=no", HOST, remote_cmd],
         capture_output=True,
         text=True
     )

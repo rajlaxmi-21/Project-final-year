@@ -3,6 +3,8 @@ import psycopg2
 def verify_deforestation_against_permits():
     conn = psycopg2.connect(
         dbname="FinalYearProject",
+        user="postgres",
+        password="1234",
         host="localhost",
         port="5432"
     )
@@ -79,6 +81,8 @@ def verify_deforestation_against_permits():
 def calculate_summary_stats():
     conn = psycopg2.connect(
         dbname="FinalYearProject",
+        user="postgres",
+        password="1234",
         host="localhost",
         port="5432"
     )
@@ -124,6 +128,8 @@ def get_top_illegal_polygons(limit=5):
 
     conn = psycopg2.connect(
         dbname="FinalYearProject",
+        user="postgres",
+        password="1234",
         host="localhost",
         port="5432"
     )

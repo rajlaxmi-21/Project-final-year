@@ -98,7 +98,9 @@ def load_image(source):
 # -------------------------------
 # NAVBAR
 # -------------------------------
-show_navbar(st.session_state.role)
+if "role" not in st.session_state:
+    st.session_state["role"] = "user"
+show_navbar(st.session_state.get("role", "user"))
 
 # -------------------------------
 # TITLE
@@ -149,13 +151,50 @@ Draw(
     edit_options={"edit": False}
 ).add_to(m)
 
-# -------------------------------
-# CENTER MAP
-# -------------------------------
-col1, col2, col3 = st.columns([1, 2, 1])
+# # -------------------------------
+# # CENTER MAP
+# # -------------------------------
+# col1, col2, col3 = st.columns([1, 2, 1])
 
-with col2:
-    map_data = st_folium(m, height=600, width=600)
+# with col2:
+#     map_data = st_folium(m, height=600, width=600)
+# -------------------------------
+# MAP + LOCATION DETAILS
+# -------------------------------
+left_col, right_col = st.columns([2, 1])
+
+with left_col:
+    map_data = st_folium(
+        m,
+        height=600,
+        use_container_width=True
+    )
+
+with right_col:
+
+    st.markdown("## 📍 Location Details")
+
+    location_name = st.text_input(
+        "Location",
+        value=st.session_state.location_name
+    )
+
+    lat = st.text_input(
+        "Latitude",
+        value=st.session_state.lat
+    )
+
+    lon = st.text_input(
+        "Longitude",
+        value=st.session_state.lon
+    )
+
+    st.markdown("")
+
+    analyze_clicked = st.button(
+        "🚀 Analyze",
+        use_container_width=True
+    )
 
 # -------------------------------
 # HANDLE DRAW
@@ -214,42 +253,62 @@ if map_data and map_data.get("all_drawings"):
     with col2:
         st_folium(zoom_map, height=600, width=600)
 
+# # -------------------------------
+# # LOCATION DETAILS
+# # -------------------------------
+# st.markdown("## 📍 Location Details")
+
+# col1, col2, col3 = st.columns(3)
+
+# location_name = col1.text_input("Location", value=st.session_state.location_name)
+# lat = col2.text_input("Latitude", value=st.session_state.lat)
+# lon = col3.text_input("Longitude", value=st.session_state.lon)
+
+
+# # -------------------------------
+# # ANALYZE BUTTON
+# # -------------------------------
+# center = st.columns([2,1,2])
+
+# with center[1]:
+#     if st.button("🚀 Analyze", use_container_width=True):
+
+#         try:
+#             lat_val = float(lat)
+#             lon_val = float(lon)
+
+#             st.success(f"📍 Location: {lat_val}, {lon_val}")
+
+#             # -------------------------------
+#             # BACKEND READY STRUCTURE
+#             # -------------------------------
+#             from utils.api import analyze_location
+
+#             result = analyze_location(lat_val, lon_val)
+
+#             st.session_state.analysis_result = result
+
+#         except:
+#             st.error("❌ Invalid coordinates")
 # -------------------------------
-# LOCATION DETAILS
+# ANALYZE BUTTON ACTION
 # -------------------------------
-st.markdown("## 📍 Location Details")
+if 'analyze_clicked' in locals() and analyze_clicked:
 
-col1, col2, col3 = st.columns(3)
+    try:
+        lat_val = float(lat)
+        lon_val = float(lon)
 
-location_name = col1.text_input("Location", value=st.session_state.location_name)
-lat = col2.text_input("Latitude", value=st.session_state.lat)
-lon = col3.text_input("Longitude", value=st.session_state.lon)
+        st.success(f"📍 Location: {lat_val}, {lon_val}")
 
-# -------------------------------
-# ANALYZE BUTTON
-# -------------------------------
-center = st.columns([2,1,2])
+        from utils.api import analyze_location
 
-with center[1]:
-    if st.button("🚀 Analyze", use_container_width=True):
+        result = analyze_location(lat_val, lon_val)
 
-        try:
-            lat_val = float(lat)
-            lon_val = float(lon)
+        st.session_state.analysis_result = result
 
-            st.success(f"📍 Location: {lat_val}, {lon_val}")
-
-            # -------------------------------
-            # BACKEND READY STRUCTURE
-            # -------------------------------
-            from utils.api import analyze_location
-
-            result = analyze_location(lat_val, lon_val)
-
-            st.session_state.analysis_result = result
-
-        except:
-            st.error("❌ Invalid coordinates")
+    except:
+        st.error("❌ Invalid coordinates")
 
 # -------------------------------
 # RESULT CARDS
