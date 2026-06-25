@@ -1,10 +1,15 @@
+import json
+
+import geopandas as gpd
+import numpy as np
 import psycopg2
+import rasterio
+from rasterio.features import rasterize
+from shapely.geometry import shape
 
 def verify_deforestation_against_permits():
     conn = psycopg2.connect(
         dbname="FinalYearProject",
-        user="postgres",
-        password="1234",
         host="localhost",
         port="5432"
     )
@@ -38,7 +43,7 @@ def verify_deforestation_against_permits():
         FROM detected_deforestation d
         LEFT JOIN permits p
             ON ST_Intersects(d.geometry, p.geometry)
-            AND p.status = 'active'
+            AND p.status = 'Approved'
             AND d.detected_at >= p.issue_date
     ),
 
@@ -81,8 +86,6 @@ def verify_deforestation_against_permits():
 def calculate_summary_stats():
     conn = psycopg2.connect(
         dbname="FinalYearProject",
-        user="postgres",
-        password="1234",
         host="localhost",
         port="5432"
     )
@@ -128,8 +131,6 @@ def get_top_illegal_polygons(limit=5):
 
     conn = psycopg2.connect(
         dbname="FinalYearProject",
-        user="postgres",
-        password="1234",
         host="localhost",
         port="5432"
     )
@@ -169,3 +170,69 @@ def get_top_illegal_polygons(limit=5):
     conn.close()
 
     return polygons
+
+
+def create_verification_overlay_tif(reference_tif_path: str, after_rgb: np.ndarray) -> np.ndarray:
+    """
+    Builds a verification overlay on top of the after-image satellite view.
+
+    Starts from after_rgb (H, W, 3 float in 0-1), then paints:
+      PERMITTED polygons      → green [0, 0.7, 0]
+      POTENTIALLY_ILLEGAL     → red   [1, 0,   0]
+
+    reference_tif_path: Sentinel-2 GeoTIFF used only for CRS/transform/grid.
+    after_rgb:          (H, W, 3) float array from detect_deforestation.
+    Returns (H, W, 3) float array.
+    """
+    conn = psycopg2.connect(dbname="FinalYearProject", host="localhost", port="5432")
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT status, ST_AsGeoJSON(geometry)
+        FROM verification_results
+        WHERE geometry IS NOT NULL
+    """)
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+
+    result = after_rgb.copy()
+
+    if not rows:
+        return result
+
+    with rasterio.open(reference_tif_path) as src:
+        height = src.height
+        width = src.width
+        transform = src.transform
+        crs = src.crs
+
+    geometries = [shape(json.loads(geojson)) for _, geojson in rows]
+    statuses = [status for status, _ in rows]
+    gdf = gpd.GeoDataFrame(
+        {"geometry": geometries, "status": statuses}, crs="EPSG:4326"
+    )
+    gdf = gdf.to_crs(crs)
+
+    COLOR_MAP = {
+        "PERMITTED":           [0,   0.7, 0  ],
+        "POTENTIALLY_ILLEGAL": [1,   0,   0  ],
+    }
+
+    for status_val, color in COLOR_MAP.items():
+        subset = gdf[gdf["status"] == status_val]
+        if subset.empty:
+            continue
+        burned = rasterize(
+            (
+                (geom.__geo_interface__, 1)
+                for geom in subset.geometry
+                if geom is not None and not geom.is_empty
+            ),
+            out_shape=(height, width),
+            transform=transform,
+            fill=0,
+            dtype=np.uint8,
+        )
+        result[burned == 1] = color
+
+    return result

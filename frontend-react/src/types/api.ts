@@ -22,7 +22,8 @@ export interface IllegalPolygon {
 export interface AnalysisResult {
   before_rgb: string;                     // base64 PNG
   after_rgb: string;                      // base64 PNG
-  overlay: string;                        // base64 PNG — after image + red deforestation mask
+  overlay: string;                        // base64 PNG — after image + red urban green cover loss mask
+  verification_overlay: string;           // base64 PNG — verification overlay
   total_green_cover_loss_km2: number;
   illegal_area_km2: number;
   legal_area_km2: number;

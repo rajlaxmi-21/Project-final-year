@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
-import { MapContainer, TileLayer } from "react-leaflet";
-import { CheckCircle, Loader2, AlertCircle, FileText } from "lucide-react";
+import { MapContainer, TileLayer, useMap } from "react-leaflet";
+import { CheckCircle, Loader2, AlertCircle, FileText, Satellite, Map, MapPin } from "lucide-react";
 import DrawControl from "@/components/maps/DrawControl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,21 @@ import { Badge } from "@/components/ui/badge";
 import { api, ApiError } from "@/api/client";
 import type { GeoJSONPolygon, PermitType, PermitStatus } from "@/types/api";
 import "@/lib/leaflet-icons";
+
+// Renders nothing; flies the Leaflet map to `target` whenever it changes
+function MapFlyTo({ target }: { target: [number, number] | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (target) map.flyTo(target, 13);
+  }, [target, map]);
+  return null;
+}
+
+const ESRI_SATELLITE =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const ESRI_LABELS =
+  "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+const OSM = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 const PERMIT_TYPES: PermitType[] = [
   "Construction",
@@ -36,6 +51,17 @@ export default function AddPermit() {
   const [geometry, setGeometry] = useState<GeoJSONPolygon | null>(null);
   const [geoError, setGeoError] = useState(false);
   const [successId, setSuccessId] = useState<string | null>(null);
+  const [showSatellite, setShowSatellite] = useState(true); // true = ESRI satellite, false = OSM street
+  const [locateLat, setLocateLat] = useState("");
+  const [locateLon, setLocateLon] = useState("");
+  const [locateTarget, setLocateTarget] = useState<[number, number] | null>(null);
+
+  // Validates inputs and updates the target that MapFlyTo watches
+  function handleLocate() {
+    const lat = parseFloat(locateLat);
+    const lon = parseFloat(locateLon);
+    if (!isNaN(lat) && !isNaN(lon)) setLocateTarget([lat, lon]);
+  }
 
   const {
     register,
@@ -105,26 +131,69 @@ export default function AddPermit() {
       {/* Map */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            Step 1 — Draw Permit Area
-            {geometry && (
-              <Badge variant="outline" className="ml-2 text-green-600 border-green-300">
-                ✓ Area selected
-              </Badge>
-            )}
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              Step 1 — Draw Permit Area
+              {geometry && (
+                <Badge variant="outline" className="ml-2 text-green-600 border-green-300">
+                  ✓ Area selected
+                </Badge>
+              )}
+            </CardTitle>
+            <button
+              type="button"
+              onClick={() => setShowSatellite((v) => !v)}
+              className="flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium shadow-sm hover:bg-accent transition-colors"
+            >
+              {showSatellite ? (
+                <><Map className="h-3.5 w-3.5" /> Street view</>
+              ) : (
+                <><Satellite className="h-3.5 w-3.5" /> Satellite view</>
+              )}
+            </button>
+          </div>
         </CardHeader>
         <CardContent>
+          <div className="flex gap-2 mb-3">
+            <Input
+              type="number"
+              placeholder="Latitude"
+              value={locateLat}
+              onChange={(e) => setLocateLat(e.target.value)}
+              className="w-36"
+            />
+            <Input
+              type="number"
+              placeholder="Longitude"
+              value={locateLon}
+              onChange={(e) => setLocateLon(e.target.value)}
+              className="w-36"
+            />
+            <Button type="button" variant="outline" onClick={handleLocate}>
+              <MapPin className="h-4 w-4 mr-1.5" /> Locate
+            </Button>
+          </div>
           <div className="h-[420px] w-full rounded-lg overflow-hidden border">
             <MapContainer
               center={[20.5937, 78.9629]}
               zoom={5}
               style={{ height: "100%", width: "100%" }}
             >
-              <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              />
+              {showSatellite ? (
+                <>
+                  <TileLayer
+                    url={ESRI_SATELLITE}
+                    attribution="Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community"
+                  />
+                  <TileLayer url={ESRI_LABELS} />
+                </>
+              ) : (
+                <TileLayer
+                  url={OSM}
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                />
+              )}
+              <MapFlyTo target={locateTarget} />
               <DrawControl onShapeDrawn={handleShapeDrawn} />
             </MapContainer>
           </div>

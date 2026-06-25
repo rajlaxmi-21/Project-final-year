@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select } from "@/components/ui/select";
 import { api } from "@/api/client";
 import { base64ToPngSrc, formatDate } from "@/lib/utils";
 import DrawControl from "@/components/maps/DrawControl";
@@ -75,11 +76,12 @@ export default function Analytics() {
   const [bounds, setBounds] = useState<[[number, number], [number, number]] | null>(null);
   const [coordError, setCoordError] = useState("");
   const [showFullReport, setShowFullReport] = useState(false);
+  const [timeframe, setTimeframe] = useState(1);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const mutation = useMutation({
-    mutationFn: ({ lat, lon }: { lat: number; lon: number }) =>
-      api.analyzeLocation(lat, lon),
+    mutationFn: ({ lat, lon, timeframe }: { lat: number; lon: number; timeframe: number }) =>
+      api.analyzeLocation(lat, lon, timeframe),
     onSuccess: () => {
       setTimeout(
         () => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
@@ -139,7 +141,7 @@ export default function Analytics() {
     }
     setCoordError("");
     setShowFullReport(false);
-    mutation.mutate({ lat: latNum, lon: lonNum });
+    mutation.mutate({ lat: latNum, lon: lonNum, timeframe });
   }
 
   const result: AnalysisResult | undefined = mutation.data;
@@ -165,10 +167,10 @@ export default function Analytics() {
         <Badge variant="secondary" className="mb-2">ML Analysis</Badge>
         <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
           <Map className="h-7 w-7" />
-          Deforestation Analysis
+          Urban Green Cover Loss Analysis
         </h1>
         <p className="text-muted-foreground mt-1">
-          Draw a region on the map to run Sentinel-2 satellite analysis
+          Draw a region on the map to run Sentinel-2 satellite analysis for urban green cover loss
         </p>
       </div>
 
@@ -286,6 +288,33 @@ export default function Analytics() {
               Locate on Map
             </Button>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="timeframe" className="flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5" />
+                Historical comparison
+              </Label>
+              <Select
+                id="timeframe"
+                value={timeframe}
+                onChange={(e) => setTimeframe(Number(e.target.value))}
+              >
+                {[1, 2, 3, 4, 5, 6, 9, 12, 15, 18, 21, 24].map((m) => (
+                  <option key={m} value={m}>
+                    {m < 12
+                      ? `${m} month${m > 1 ? "s" : ""} ago`
+                      : m === 12
+                      ? "1 year ago"
+                      : m === 24
+                      ? "2 years ago"
+                      : `${m / 12} years ago`}
+                  </option>
+                ))}
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                How far back to fetch the "before" image
+              </p>
+            </div>
+
             {coordError && (
               <p className="flex items-center gap-1 text-xs text-destructive">
                 <AlertCircle className="h-3.5 w-3.5" />
@@ -399,12 +428,12 @@ export default function Analytics() {
           <section>
             <h2 className="mb-4 text-xl font-bold flex items-center gap-2">
               <TreePine className="h-5 w-5" />
-              Deforestation Map
+              Urban Green Cover Loss Map
             </h2>
             <div className="flex justify-center">
               <img
-                src={base64ToPngSrc(result.overlay)}
-                alt="Deforestation overlay"
+                src={base64ToPngSrc(result.verification_overlay)}
+                alt="Urban green cover loss overlay"
                 className="max-w-2xl w-full rounded-xl border shadow-sm"
               />
             </div>
@@ -470,7 +499,7 @@ export default function Analytics() {
                   <CheckCircle className="mx-auto mb-3 h-12 w-12 text-green-500" />
                   <p className="font-medium">No illegal polygons detected</p>
                   <p className="text-sm mt-1">
-                    All deforestation in this region falls within permitted boundaries.
+                    All urban green cover loss in this region falls within permitted boundaries.
                   </p>
                 </CardContent>
               </Card>

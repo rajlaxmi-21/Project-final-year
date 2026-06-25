@@ -3,9 +3,9 @@ import os
 import time
 import re
 
-KEY = r"C:\Users\91935\Desktop\s2dr3-keypair.pem"
-SAVE_PATH = r"C:\Users\91935\Desktop\results"
-HOST = "ubuntu@18.119.11.90"
+KEY = "/Users/rajlaxmiawatade/Downloads/s2dr3-keypair.pem"
+SAVE_PATH = "/Users/rajlaxmiawatade/Desktop/results"
+HOST = "ubuntu@18.219.214.149"
 
 
 # -------------------------------
@@ -56,15 +56,24 @@ def download_file(remote_path, local_path):
 # -------------------------------
 # MAIN FETCH FUNCTION
 # -------------------------------
-def fetch_images(lat, lon):
+def fetch_images(lat, lon, timeframe: int = 1):
+    """
+    Fetch a current Sentinel-2 image and a historical image.
+
+    timeframe: how many months back the historical image should be (1–24).
+               1  = ~1 month  |  6 = ~6 months  |  12 = ~1 year  |  24 = ~2 years
+    """
+    if not (1 <= timeframe <= 24):
+        raise ValueError(f"timeframe must be between 1 and 24 months, got {timeframe}")
+
     os.makedirs(SAVE_PATH, exist_ok=True)
 
-    print("🚀 Running remote fetch...")
+    print(f"🚀 Running remote fetch (timeframe={timeframe} month(s))...")
 
     remote_cmd = (
         f'cd ~ && '
         f'source ~/s2env/bin/activate && '
-        f'python3 -c "from fetch import get_images; get_images({lat}, {lon})"'
+        f'python3 -c "from fetch import get_images; get_images({lat}, {lon}, timeframe={timeframe})"'
     )
 
     result = subprocess.run(
@@ -77,7 +86,7 @@ def fetch_images(lat, lon):
     print("SSH OUTPUT:\n", output)
 
     # -------------------------------
-    # ✅ EXTRACT DATES FROM OUTPUT
+    # EXTRACT DATES FROM OUTPUT
     # -------------------------------
     current_date = None
     previous_date = None
@@ -120,5 +129,6 @@ def fetch_images(lat, lon):
         "current": f"{SAVE_PATH}/current.tif",
         "previous": f"{SAVE_PATH}/previous.tif",
         "current_date": current_date,
-        "previous_date": previous_date
+        "previous_date": previous_date,
+        "timeframe_months": timeframe,
     }

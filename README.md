@@ -1,123 +1,136 @@
-# Setup Guide
+# GreenGuard — Setup Guide
 
-### Necessary changes to make
+GreenGuard detects urban deforestation from Sentinel-2 satellite imagery, cross-references detections against approved permits, and flags potentially illegal vegetation loss.
 
-1. Change db configurations + port number
-2. Change file paths
+---
+
+## Prerequisites
+
+- Python 3.10+
+- Node.js 18+
+- PostgreSQL with PostGIS extension
+- AWS EC2 instance running with the Sentinel-2 fetch script (contact team for `.pem` key)
+
+---
 
 ## 1. Clone the Repository
-git clone (https://github.com/rajlaxmi-21/BE-project.git)
-cd FinalYearProject
+
+```bash
+git clone https://github.com/rajlaxmi-21/BE-project.git
+cd BE-project
+```
 
 ---
 
-## 2. Backend Setup (FastAPI)
+## 2. Database Setup (PostgreSQL + PostGIS)
 
-cd backend  
-python -m venv venv  
-venv\Scripts\activate  
+Open pgAdmin (or psql) and create a database named `FinalYearProject`, then run:
 
-pip install -r requirements.txt  
-
-Run backend:
-uvicorn main:app --reload  
-
-Backend URL: http://127.0.0.1:8000  
-Swagger Docs: http://127.0.0.1:8000/docs  
-
----
-
-## 3. Frontend Setup (Streamlit)
-
-cd frontend  
-python -m venv venv  
-venv\Scripts\activate  
-
-pip install -r requirements.txt  
-
-Run frontend:
-streamlit run app.py  
-
-Frontend URL: http://localhost:8501  
-
----
-
-## 4. Database Setup (PostgreSQL + PostGIS)
-
-Open pgAdmin and create a database named:
-FinalYearProject  
-
-Run the following queries:
-
+```sql
 CREATE EXTENSION postgis;
 
 CREATE TABLE permits (
-    permit_id VARCHAR(50) PRIMARY KEY,
-    geometry GEOMETRY(POLYGON, 4326),
-    issue_date DATE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    permit_type VARCHAR(100),
-    authority VARCHAR(100),
+    permit_id    VARCHAR(50) PRIMARY KEY,
+    geometry     GEOMETRY(POLYGON, 4326),
+    issue_date   DATE,
+    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    permit_type  VARCHAR(100),
+    authority    VARCHAR(100),
     project_name VARCHAR(255),
-    status VARCHAR(50)
+    status       VARCHAR(50)
 );
 
 CREATE TABLE detected_deforestation (
     detection_id SERIAL PRIMARY KEY,
-    geometry GEOMETRY(POLYGON, 4326),
-    centroid GEOMETRY(POINT, 4326)
-        GENERATED ALWAYS AS (ST_Centroid(geometry)) STORED,
-    detected_at DATE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    geometry     GEOMETRY(POLYGON, 4326),
+    centroid     GEOMETRY(POINT, 4326)
+                     GENERATED ALWAYS AS (ST_Centroid(geometry)) STORED,
+    detected_at  DATE,
+    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+```
+
+Then update the hard-coded credentials in these files to match your local PostgreSQL setup:
+
+- `backend/db.py` — `user`, `password`, `host`, `port`, `dbname`
+- `backend/services/verification.py` — `dbname`, `host`, `port`
 
 ---
 
-## 5. AWS Setup (Image Fetching Module)
+## 3. Backend Setup (FastAPI)
 
-- Get the .pem key file from your team
-- Save it on your system
-- Update path in:
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate      # macOS/Linux
+# venv\Scripts\activate       # Windows
 
-backend/services/image_fetch.py
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
 
-Example:
-KEY = "C:/Users/YourName/Downloads/s2dr3-keypair.pem"
+- API: http://127.0.0.1:8000
+- Swagger docs: http://127.0.0.1:8000/docs
+
+**Other hard-coded values to update before first run:**
+
+| File | What to change |
+|------|---------------|
+| `backend/services/image_fetch.py` | EC2 host IP, SSH user, `.pem` key path, remote file paths |
+| `backend/services/deforestation.py` | `SAVE_PATH` — local folder for intermediate TIF outputs |
+| `backend/services/analysis.py` | `SAVE_PATH` — must exist on disk |
+
+---
+
+## 4. Frontend Setup (React)
+
+```bash
+cd frontend-react
+npm install
+npm run dev
+```
+
+- UI: http://localhost:5173
+
+To type-check and build for production:
+
+```bash
+npm run build
+```
+
+**Environment variable:** set `VITE_API_URL` in `frontend-react/.env` if the backend runs on a different host/port than the default `http://127.0.0.1:8000`.
+
+---
+
+## 5. AWS Setup (Satellite Image Fetching)
+
+- Obtain the `.pem` key file from your team
+- Save it locally and update the path in `backend/services/image_fetch.py`:
+
+```python
+KEY = "/path/to/your/keypair.pem"
+```
+
+Make sure the EC2 instance is running before triggering any analysis.
 
 ---
 
 ## 6. Run the Full System
 
-Step 1: Start Backend  
-cd backend  
-venv\Scripts\activate  
-uvicorn main:app --reload  
+```bash
+# Terminal 1 — backend
+cd backend && source venv/bin/activate && uvicorn main:app --reload
 
-Step 2: Start Frontend  
-cd frontend  
-venv\Scripts\activate  
-streamlit run app.py  
+# Terminal 2 — frontend
+cd frontend-react && npm run dev
+```
 
-Step 3: Open browser  
-http://localhost:8501  
-
-Step 4: Select area and click "Analyze"  
+Open http://localhost:5173, navigate to **Analytics**, draw a polygon on the map, and click **Analyze**.
 
 ---
 
 ## Notes
 
-- Do not upload .pem file to GitHub  
-- Do not upload .tif files  
-- Make sure AWS instance is running before analysis  
-- Ensure database connection is configured correctly  
-
----
-
-## Team Usage
-
-Install dependencies:
-pip install -r requirements.txt  
-
-Pull latest code:
-git pull origin main  
+- Do not commit `.pem` files or `.tif` files to git (both are in `.gitignore`)
+- Permits inserted via the UI use status `Approved` — the verification pipeline matches against `Approved` permits only
+- The `/analyze-location` endpoint is synchronous and can take several minutes; keep the browser tab open during analysis

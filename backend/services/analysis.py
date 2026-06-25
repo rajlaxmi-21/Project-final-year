@@ -13,7 +13,8 @@ from services.deforestation import (
 from services.verification import (
     verify_deforestation_against_permits,
     calculate_summary_stats,
-    get_top_illegal_polygons
+    get_top_illegal_polygons,
+    create_verification_overlay_tif,
 )
 from io import BytesIO
 from PIL import Image
@@ -21,7 +22,7 @@ import base64
 import numpy as np
 
 
-SAVE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
+SAVE_PATH = "/Users/rajlaxmiawatade/Desktop/results"
 
 MODEL_PATH = "model/model.pkl"
 model = joblib.load(MODEL_PATH)
@@ -42,12 +43,12 @@ def array_to_base64(arr):
 
 
 
-def analyze_area(lat, lon):
+def analyze_area(lat, lon, timeframe: int = 1):
 
     os.makedirs(SAVE_PATH, exist_ok=True)
 
     # MODULE 1
-    images = fetch_images(lat, lon)
+    images = fetch_images(lat, lon, timeframe=timeframe)
 
     before_path = images["previous"]
     after_path = images["current"]
@@ -71,6 +72,8 @@ def analyze_area(lat, lon):
 
     verify_deforestation_against_permits()
 
+    verification_overlay_arr = create_verification_overlay_tif(after_path, after_rgb)
+
     stats = calculate_summary_stats()
     illegal_polygons = get_top_illegal_polygons()
 
@@ -78,6 +81,7 @@ def analyze_area(lat, lon):
         "before_rgb": array_to_base64(before_rgb),
         "after_rgb": array_to_base64(after_rgb),
         "overlay": array_to_base64(overlay),
+        "verification_overlay": array_to_base64(verification_overlay_arr),
        # "before_veg_mask_tif": before_mask,
        # "after_veg_mask_tif": after_mask,
        # "loss_mask": filtered_mask,

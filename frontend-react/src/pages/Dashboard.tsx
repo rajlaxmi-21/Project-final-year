@@ -45,7 +45,7 @@ const RECENT = {
     status: "Illegal",
     loss: 120,
   },
-  deforestationPoints: [
+  greenCoverLossPoints: [
     { lat: 18.5204, lon: 73.8567 },
     { lat: 18.5210, lon: 73.8575 },
   ],
@@ -62,7 +62,7 @@ type TabId = "details" | "defMap" | "illegal";
 
 const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
   { id: "details", label: "Area Details",       icon: <MapPin className="h-3.5 w-3.5" /> },
-  { id: "defMap",  label: "Deforestation Map",  icon: <TreePine className="h-3.5 w-3.5" /> },
+  { id: "defMap",  label: "Green Cover Loss Map",  icon: <TreePine className="h-3.5 w-3.5" /> },
   { id: "illegal", label: "Illegal Polygons",   icon: <AlertTriangle className="h-3.5 w-3.5" /> },
 ];
 
@@ -129,7 +129,7 @@ function AreaDetailsTab() {
   );
 }
 
-function DeforestationMapTab() {
+function GreenCoverLossMapTab() {
   return (
     <div className="h-72 rounded-lg overflow-hidden border">
       <MapContainer
@@ -138,7 +138,7 @@ function DeforestationMapTab() {
         style={{ height: "100%", width: "100%" }}
       >
         <TileLayer url={ESRI_SATELLITE} attribution="Esri" />
-        {RECENT.deforestationPoints.map((p) => (
+        {RECENT.greenCoverLossPoints.map((p) => (
           <Circle
             key={`${p.lat}-${p.lon}`}
             center={[p.lat, p.lon]}
@@ -192,7 +192,7 @@ export default function Dashboard() {
       icon: <BarChart3 className="h-5 w-5" />,
       label: "Total Reports",
       value: data?.total_reports ?? 0,
-      subtitle: "Deforestation events",
+      subtitle: "Urban green cover loss events",
       delay: 0,
     },
     {
@@ -230,7 +230,7 @@ export default function Dashboard() {
           Dashboard
         </h1>
         <p className="text-muted-foreground mt-1">
-          Real-time deforestation monitoring across all tracked regions
+          Real-time urban green cover loss monitoring across all tracked regions
         </p>
       </div>
 
@@ -320,7 +320,7 @@ export default function Dashboard() {
             {/* Tab content */}
             <div className="p-4">
               {activeTab === "details"  && <AreaDetailsTab />}
-              {activeTab === "defMap"   && <DeforestationMapTab />}
+              {activeTab === "defMap"   && <GreenCoverLossMapTab />}
               {activeTab === "illegal"  && <IllegalPolygonsTab />}
             </div>
           </CardContent>

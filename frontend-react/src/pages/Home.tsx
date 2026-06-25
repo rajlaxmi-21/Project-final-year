@@ -66,7 +66,7 @@ function HeroSection() {
             </div>
 
             <p className="max-w-md text-lg leading-relaxed text-white/70">
-              Monitor urban deforestation, analyze tree cover loss, and verify
+              Monitor urban green cover loss, analyze vegetation change, and verify
               development permits using multi-spectral satellite data and
               machine-learning inference.
             </p>
@@ -238,7 +238,7 @@ const STEPS = [
     icon: <BarChart3 className="h-7 w-7" />,
     title: "Get Your Report",
     description:
-      "See before/after RGB images, a red-overlay deforestation map, permit verification results, and the top illegal polygons ranked by area — all in seconds.",
+      "See before/after RGB images, a red-overlay urban green cover loss map, permit verification results, and the top illegal polygons ranked by area — all in seconds.",
   },
 ];
 
@@ -252,7 +252,7 @@ function HowItWorksSection() {
           </p>
           <h2 className="mt-2 text-3xl font-bold lg:text-4xl">How GreenGuard Works</h2>
           <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
-            From selecting an area to a full deforestation report in three steps.
+            From selecting an area to a full urban green cover loss report in three steps.
           </p>
         </div>
 
@@ -363,7 +363,7 @@ function FeaturesSection() {
               </div>
               <h3 className="text-2xl font-bold">Permit Verification</h3>
               <p className="text-muted-foreground leading-relaxed">
-                Every detected deforestation polygon is automatically cross-referenced against the
+                Every detected urban green cover loss polygon is automatically cross-referenced against the
                 permit database using PostGIS spatial joins. Illegal areas are flagged instantly.
               </p>
               <BulletList items={PERMIT_BULLETS} />
@@ -379,7 +379,7 @@ function FeaturesSection() {
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-lg">
                     <AlertTriangle className="h-8 w-8" />
                   </div>
-                  <h3 className="text-2xl font-bold">Deforestation Detection</h3>
+                  <h3 className="text-2xl font-bold">Urban Green Cover Loss Detection</h3>
                   <p className="text-muted-foreground leading-relaxed">
                     A Random Forest classifier trained on Sentinel-2 imagery detects vegetation
                     loss between two time periods, cleans noise with morphological filters, and
@@ -443,7 +443,7 @@ function CtaSection() {
 
         <p className="mx-auto mt-6 max-w-xl text-lg text-white/60">
           Draw your area of interest on the satellite map and get a full
-          deforestation analysis in minutes.
+          urban green cover loss analysis in minutes.
         </p>
 
         <div className="mt-10 flex flex-wrap justify-center gap-4">

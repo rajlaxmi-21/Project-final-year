@@ -77,13 +77,13 @@ export default function AuthorityHome() {
             </h2>
             <p className="text-muted-foreground leading-relaxed">
               The GreenGuard system continuously monitors satellite imagery using machine learning
-              to detect deforestation events in real time. Our Random Forest classifier processes
+              to detect urban green cover loss events in real time. Our Random Forest classifier processes
               10-band Sentinel-2 imagery to identify changes in green cover with high accuracy.
             </p>
             <ul className="space-y-2 text-sm text-muted-foreground">
               {[
                 "Real-time Sentinel-2 satellite data processing",
-                "ML-powered deforestation detection (Random Forest)",
+                "ML-powered urban green cover loss detection (Random Forest)",
                 "Spatial intersection with permit boundaries",
                 "Automatic illegal area flagging",
               ].map((item) => (
@@ -128,7 +128,7 @@ export default function AuthorityHome() {
             </h2>
             <p className="text-muted-foreground leading-relaxed">
               Each permit submitted is stored with its spatial geometry in PostGIS. During analysis,
-              the system performs spatial joins between detected deforestation polygons and active
+              the system performs spatial joins between detected urban green cover loss polygons and active
               permit boundaries to classify each event as legal or illegal.
             </p>
             <ul className="space-y-2 text-sm text-muted-foreground">
@@ -176,7 +176,7 @@ export default function AuthorityHome() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <StatCard icon={<BarChart3 className="h-6 w-6" />} label="Total Deforestation Reports" value={data?.total_reports ?? "—"} />
+            <StatCard icon={<BarChart3 className="h-6 w-6" />} label="Total Urban Green Cover Loss Reports" value={data?.total_reports ?? "—"} />
             <StatCard icon={<ScrollText className="h-6 w-6" />} label="Permits in System" value={data?.active_permits ?? "—"} />
             <StatCard icon={<AlertTriangle className="h-6 w-6" />} label="Flagged Illegal Areas" value={data?.illegal_areas ?? "—"} />
           </div>

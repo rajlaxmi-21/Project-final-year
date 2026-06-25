@@ -64,11 +64,12 @@ export const api = {
   /**
    * POST /analyze-location
    * Long-running (~minutes). Triggers the full ML + PostGIS pipeline.
+   * timeframe: 1–24 months back for the historical image (default 1).
    */
-  analyzeLocation(lat: number, lon: number): Promise<AnalysisResult> {
+  analyzeLocation(lat: number, lon: number, timeframe: number = 1): Promise<AnalysisResult> {
     return request<AnalysisResult>("/analyze-location", {
       method: "POST",
-      body: JSON.stringify({ lat, lon }),
+      body: JSON.stringify({ lat, lon, timeframe }),
     });
   },
 

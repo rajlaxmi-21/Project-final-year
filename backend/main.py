@@ -3,7 +3,7 @@ import json
 import psycopg2
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Any, Dict
 
 from services.analysis import analyze_area
@@ -13,11 +13,22 @@ app = FastAPI(title="GreenGuard API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class AnalyzeRequest(BaseModel):
+    lat: float
+    lon: float
+    timeframe: int = Field(default=1, ge=1, le=24)
 
 
 class PermitRequest(BaseModel):
@@ -40,11 +51,8 @@ def home():
 
 
 @app.post("/analyze-location")
-def analyze(data: dict):
-    lat = data["lat"]
-    lon = data["lon"]
-
-    result = analyze_area(lat, lon)
+def analyze(data: AnalyzeRequest):
+    result = analyze_area(data.lat, data.lon, timeframe=data.timeframe)
     return result
 
 @app.get("/dashboard-data")

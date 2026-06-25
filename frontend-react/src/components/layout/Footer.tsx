@@ -27,7 +27,7 @@ export default function Footer() {
               GreenGuard
             </div>
             <p className="text-sm text-white/55 leading-relaxed">
-              Detecting urban deforestation with Sentinel-2 imagery and ML.
+              Detecting urban green cover loss with Sentinel-2 imagery and ML.
               Track · Detect · Protect.
             </p>
             <a
